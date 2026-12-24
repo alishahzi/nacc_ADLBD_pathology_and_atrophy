@@ -1,0 +1,21 @@
+# participant-level data and outputs: never commit
+data/
+_cache/
+*.pkl
+*.xlsx
+*.csv
+*.json
+*.docx
+*.png
+*.pdf
+
+# runners, figure scripts and js files
+run_analyses.py
+run_figures.py
+figure_scripts/
+*.js
+make_tables.py
+
+__pycache__/
+node_modules/
+.DS_Store
