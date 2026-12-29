@@ -18,7 +18,7 @@ DATA_XLSX    = DATA_DIR / "NACC_myDB_reA11.xlsx"        # cohort sheets with Fre
 SHEET_82     = "data_489_82VOIs_v2"
 SHEET_32     = "data_489_32VOIs_v2"
 EXTRA_XLSX   = DATA_DIR / "NACC_myDB_210325.xlsx"       # source of NACCARTE (arteriolosclerosis)
-RESULTS_DIR  = CODE_DIR.parent / "results_v3"
+RESULTS_DIR  = CODE_DIR.parent / "results_v4"
 CACHE_DIR    = CODE_DIR / "_cache"                      # prepared data (pickles)
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -45,6 +45,11 @@ QC_EXCLUDE_IDS = {
     "NACCxxxxxx": "FreeSurfer segmentation failure",
     "NACCyyyyyy": "FreeSurfer segmentation failure",
 }
+_qc_file = DATA_DIR / "qc_exclusions.csv"                  # local list of excluded IDs (NACCID,reason)
+if _qc_file.exists():
+    import csv
+    with open(_qc_file, newline="") as f:
+        QC_EXCLUDE_IDS = {r["NACCID"]: r["reason"] for r in csv.DictReader(f)}
 APPLY_QC_EXCLUSIONS = True
 
 # ---- Sensitivity analysis: MRI within this many years of death

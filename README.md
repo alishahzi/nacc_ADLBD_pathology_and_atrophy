@@ -8,7 +8,7 @@ Using autopsy-confirmed participants from the National Alzheimer's Coordinating 
 
 **Data.** NACC data are not included and can be requested from [NACC](https://naccdata.org). Data paths and file names are set at the top of `config.py`.
 
-**Requirements.** Python 3.10 with `numpy`, `pandas` and `openpyxl`.
+**Requirements.** Python 3.11 with `numpy`, `pandas`, `openpyxl`, `scipy` and `statsmodels`.
 
 **Analyses** (`scripts/`, run in order).
 
@@ -18,3 +18,5 @@ Using autopsy-confirmed participants from the National Alzheimer's Coordinating 
 - `03_lewy_gradient.py`: Lewy stage effects at high ADNC
 - `04_lbd_predominant.py`: LBD-predominant group compared with AD-predominant and Mixed-High groups
 - `05_sensitivity.py`: sensitivity analyses
+- `06_late_nc.py`: participants with and without a LATE-NC stage, and regional LATE-NC estimates
+- `07_centre_field.py`: main model with field strength and contributing centre
