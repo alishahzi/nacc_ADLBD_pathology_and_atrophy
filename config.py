@@ -6,7 +6,7 @@ ICV handling, multiple-comparison correction, quality-control exclusions and
 optional cohort filters. All scripts read their choices from here.
 
 Developed by: Shahzad Ali
-Last modified: 2026-12-24
+Last modified: 2026-12-29
 """
 from pathlib import Path
 
@@ -17,7 +17,6 @@ DATA_DIR     = PROJECT_ROOT / "data"
 DATA_XLSX    = DATA_DIR / "NACC_myDB_reA11.xlsx"        # cohort sheets with FreeSurfer measures
 SHEET_82     = "data_489_82VOIs_v2"
 SHEET_32     = "data_489_32VOIs_v2"
-EXTRA_XLSX   = DATA_DIR / "NACC_myDB_210325.xlsx"       # source of NACCARTE (arteriolosclerosis)
 RESULTS_DIR  = CODE_DIR.parent / "results_v4"
 CACHE_DIR    = CODE_DIR / "_cache"                      # prepared data (pickles)
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -40,16 +39,9 @@ FDR_ALPHA  = 0.05
 # ---- Covariates in every regional model
 BASE_COVARIATES = ["Age_MRI", "C(Sex_F)", "MRI_to_death_years"]
 
-# ---- Scans excluded after visual quality control (FreeSurfer segmentation failure)
-QC_EXCLUDE_IDS = {
-    "NACCxxxxxx": "FreeSurfer segmentation failure",
-    "NACCyyyyyy": "FreeSurfer segmentation failure",
-}
-_qc_file = DATA_DIR / "qc_exclusions.csv"                  # local list of excluded IDs (NACCID,reason)
-if _qc_file.exists():
-    import csv
-    with open(_qc_file, newline="") as f:
-        QC_EXCLUDE_IDS = {r["NACCID"]: r["reason"] for r in csv.DictReader(f)}
+# ---- Scans excluded after visual quality control (FreeSurfer segmentation failure),
+#      flagged in the cohort sheet (1 = excluded)
+QC_COLUMN = "FS_QC_excluded"
 APPLY_QC_EXCLUSIONS = True
 
 # ---- Sensitivity analysis: MRI within this many years of death

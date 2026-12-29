@@ -224,10 +224,10 @@ def load_raw():
 def apply_cohort_filters(df):
     """Sensitivity filters from config (None/False = keep everyone)."""
     out = df
-    if getattr(CFG, "APPLY_QC_EXCLUSIONS", False) and "NACCID" in out.columns:
-        out = out[~out["NACCID"].isin(CFG.QC_EXCLUDE_IDS)]
+    if getattr(CFG, "APPLY_QC_EXCLUSIONS", False) and CFG.QC_COLUMN in out.columns:
+        out = out[out[CFG.QC_COLUMN] != 1]
     elif getattr(CFG, "APPLY_QC_EXCLUSIONS", False):
-        # 32-VOI sheet has no NACCID: drop by eTIV flag (same 2 cases)
+        # QC flag missing (32-VOI sheet read without the cache): drop by eTIV flag (same 2 cases)
         out = out[~out["ICV_outlier"]]
     if CFG.MRI_DEATH_MAX_YEARS is not None:
         out = out[out["MRI_to_death_years"] <= CFG.MRI_DEATH_MAX_YEARS]

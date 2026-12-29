@@ -3,14 +3,13 @@
 00_prepare_data.py
 
 Builds the analysis cache used by all other scripts.
-  --extra   pulls arteriolosclerosis (NACCARTE) per participant from the extra NACC file
-  --build   reads the cohort sheets, merges extra variables, derives analysis variables
+  --build   reads the cohort sheets and derives analysis variables
             (groups, amygdala-predominant Lewy, LATE-NC stage, TDP-43, hippocampal
             sclerosis, infarcts, CAA, arteriolosclerosis, field strength)
   --flow    writes the cohort derivation counts
 
 Developed by: Shahzad Ali
-Last modified: 2026-12-24
+Last modified: 2026-12-29
 """
 import argparse, sys
 from pathlib import Path
@@ -23,17 +22,6 @@ GROUP_LABELS = {"Pure_AD": "AD-predominant", "Pure_LBD": "LBD-predominant",
                 "Mixed_Low": "Mixed-Low", "Mixed_Intermediate": "Mixed-Intermediate",
                 "Mixed_High": "Mixed-High"}
 GROUP_ORDER = ["AD-predominant", "Mixed-Low", "Mixed-Intermediate", "Mixed-High", "LBD-predominant"]
-
-
-def step_extra():
-    d = pd.read_excel(CFG.EXTRA_XLSX, sheet_name="P0_MRI_NP", engine="openpyxl",
-                      usecols=lambda c: c in ("NACCID", "NACCARTE"))
-    chk = d.groupby("NACCID")["NACCARTE"].nunique()
-    print("NACCIDs:", d.NACCID.nunique(), "| with >1 distinct NACCARTE:", int((chk > 1).sum()))
-    d = d.drop_duplicates("NACCID")
-    CFG.CACHE_DIR.mkdir(exist_ok=True)
-    d.to_csv(CFG.CACHE_DIR / "extra_np.csv", index=False)
-    print("saved", len(d))
 
 
 def late_nc(d):
@@ -77,14 +65,13 @@ def derive(d):
 def step_build():
     d82 = pd.read_excel(CFG.DATA_XLSX, sheet_name=CFG.SHEET_82, engine="openpyxl")
     d32 = pd.read_excel(CFG.DATA_XLSX, sheet_name=CFG.SHEET_32, engine="openpyxl")
-    if "NACCID" not in d32:                       # 32-VOI sheet has no NACCID: map via PTID
-        d32 = d32.merge(d82[["PTID", "NACCID"]], on="PTID", how="left")
-    extra = pd.read_csv(CFG.CACHE_DIR / "extra_np.csv")
+    # 32-VOI sheet: take NACCID, NACCARTE and the QC flag from the 82-VOI sheet via PTID
+    add = [c for c in ("NACCID", "NACCARTE", CFG.QC_COLUMN) if c not in d32]
+    n0 = len(d32)
+    d32 = d32.merge(d82[["PTID"] + add], on="PTID", how="left")
+    assert len(d32) == n0, "merge changed row count"
     out = {}
     for name, d in (("82", d82), ("32", d32)):
-        n0 = len(d)
-        d = d.merge(extra, on="NACCID", how="left")
-        assert len(d) == n0, "merge changed row count"
         d = derive(d)
         d.to_pickle(CFG.CACHE_DIR / f"cohort_{name}VOI.pkl")
         out[name] = d
@@ -109,7 +96,8 @@ def step_flow():
     rows.append((f"Excluded: invalid/unlocalizable Lewy code (n={len(a)-len(b)})", len(b), b.PTID.nunique()))
     c = b[~(b.NACCLEWY.isin([0, 1]) & b.NPADNC.isin([0, 1]))]
     rows.append((f"Excluded: low/absent ADNC and no cortical Lewy (n={len(b)-len(c)})", len(c), c.PTID.nunique()))
-    qc = len(CFG.QC_EXCLUDE_IDS)
+    qc = int((pd.read_excel(CFG.DATA_XLSX, sheet_name=CFG.SHEET_82, engine="openpyxl",
+                            usecols=[CFG.QC_COLUMN])[CFG.QC_COLUMN] == 1).sum())
     rows.append((f"Excluded: failed MRI segmentation QC (n={qc})", len(c) - qc, len(c) - qc))
     f = pd.DataFrame(rows, columns=["step", "rows", "participants"])
     f.to_csv(CFG.CACHE_DIR / "flow_counts.csv", index=False)
@@ -119,10 +107,8 @@ def step_flow():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--extra", action="store_true")
     ap.add_argument("--build", action="store_true")
     ap.add_argument("--flow", action="store_true")
     a = ap.parse_args()
     if a.flow: step_flow()
-    if a.extra: step_extra()
     if a.build: step_build()
